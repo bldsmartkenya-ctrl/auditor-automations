@@ -1,0 +1,36 @@
+name: 07 - Personalized B2B Partner Outreach Agent
+
+on:
+  schedule:
+    # 9:01 AM EAT (UTC+3) = 06:01 UTC
+    - cron: "1 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  run-outreach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run outreach agent
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AUDITOR_API_KEY: ${{ secrets.AUDITOR_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          DRAFT_RECIPIENT_EMAIL: ${{ secrets.DRAFT_RECIPIENT_EMAIL }}
+        run: python scripts/07_outreach.py
