@@ -26,6 +26,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run outreach agent
+        shell: bash
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           AUDITOR_API_KEY: ${{ secrets.AUDITOR_API_KEY }}
@@ -33,4 +34,43 @@ jobs:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           DRAFT_RECIPIENT_EMAIL: ${{ secrets.DRAFT_RECIPIENT_EMAIL }}
-        run: python scripts/07_outreach.py
+        run: |
+          set -o pipefail
+          python scripts/07_outreach.py 2>&1 | tee outreach.log
+
+      - name: AI Error Summary
+        if: failure()
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python3 - << 'EOF'
+          import json, os, urllib.request
+
+          if os.path.exists("outreach.log"):
+              with open("outreach.log", "r", encoding="utf-8", errors="replace") as f:
+                  tail = "".join(f.readlines()[-150:])
+          else:
+              tail = "No outreach.log found (failure occurred before scripts/07_outreach.py ran, likely during dependency installation)."
+
+          prompt = (
+              "scripts/07_outreach.py failed in GitHub Actions. "
+              "In 3-5 bullet points, state the exact root cause, the failing line or API, "
+              "and the specific fix needed:\n\n" + tail
+          )
+
+          req = urllib.request.Request(
+              "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+              data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode(),
+              headers={
+                  "Content-Type": "application/json",
+                  "x-goog-api-key": os.environ["GEMINI_API_KEY"],
+              },
+          )
+
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              data = json.loads(resp.read().decode())
+
+          summary = data["candidates"][0]["content"]["parts"][0]["text"]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              out.write("## AI Failure Diagnosis\n\n" + summary + "\n")
+          EOF
