@@ -15,7 +15,7 @@ AUDITOR_API_BASE = "https://global-auditor-api.onrender.com/audit"
 AUDITOR_DOCS_URL = "https://global-auditor-api.onrender.com/docs"
 GEMINI_ENDPOINT = (
     "https://generativelanguage.googleapis.com/v1beta/models/"
-    "gemini-3.5-flash-lite:generateContent"
+    "gemini-2.0-flash:generateContent"
 )
 
 FETCH_LEADS_SQL = """

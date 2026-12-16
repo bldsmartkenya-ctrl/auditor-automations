@@ -59,7 +59,7 @@ jobs:
           )
 
           req = urllib.request.Request(
-              "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+              "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
               data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode(),
               headers={
                   "Content-Type": "application/json",
